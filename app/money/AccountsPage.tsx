@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { archivePocket, deleteAccount, deletePocket, restorePocket, setAccountArchived } from "@/money/actions";
+import { useRef, useState } from "react";
+import { archivePocket, deleteAccount, deletePocket, restorePocket } from "@/money/actions";
 import { balances, sortAccounts, sortPockets, type Location } from "@/money/banking";
 import { formatEUR } from "@/money/money";
-import type { Account, Pocket, Snapshot, Transaction } from "@/money/types";
+import type { Pocket, Snapshot, Transaction } from "@/money/types";
 import type { MoneyApi } from "./MoneyApp";
 import { TransactionRow } from "./ui";
 
@@ -116,7 +116,6 @@ export function AccountDetail({
   onBack,
   onOpenPocket,
   onAddPocket,
-  onEditAccount,
   onEditBalance,
   onAdd,
   onSend,
@@ -130,7 +129,6 @@ export function AccountDetail({
   onBack: () => void;
   onOpenPocket: (accountId: string, pocketId: string) => void;
   onAddPocket: (accountId: string) => void;
-  onEditAccount: (account: Account) => void;
   onEditBalance: (location: Location, cents: number) => void;
   onAdd: (destination: Location) => void;
   onSend: (source: Location) => void;
@@ -142,6 +140,7 @@ export function AccountDetail({
   const { snap, commit } = api;
   const account = snap.accounts.find((a) => a.id === accountId);
   const [error, setError] = useState<string | null>(null);
+  const lastBalanceTap = useRef(0);
   if (!account) return <p className="mm-muted">That account no longer exists.</p>;
 
   const main: Location = { accountId, pocketId: null };
@@ -150,22 +149,17 @@ export function AccountDetail({
   const b = balances(snap);
   const total = b.account[accountId] ?? 0;
   const mainCents = b.main[accountId] ?? 0;
-  const recent = accountTransactions(snap, accountId).slice(0, 8);
+  const recent = accountTransactions(snap, accountId).slice(0, 3);
 
-  async function archive() {
-    if (!window.confirm(`Archive ${account!.name}? It must have a zero balance.`)) return;
-    const err = await commit(setAccountArchived(snap, accountId, true));
-    if (err) return setError(err);
-    notify("Account archived");
-    onBack();
-  }
-
-  async function restore() {
-    const err = await commit(setAccountArchived(snap, accountId, false));
-    if (err) return setError(err);
-    notify("Account restored");
-    onBack();
-  }
+  const tapBalance = () => {
+    const now = Date.now();
+    if (now - lastBalanceTap.current < 350) {
+      lastBalanceTap.current = 0;
+      onEditBalance(main, mainCents);
+    } else {
+      lastBalanceTap.current = now;
+    }
+  };
 
   async function restorePocketRow(id: string) {
     const err = await commit(restorePocket(snap, id));
@@ -202,28 +196,6 @@ export function AccountDetail({
         <details className="mm-menu">
           <summary aria-label="Account options">⋯</summary>
           <div className="mm-menu-pop">
-            <button type="button" onClick={() => onEditAccount(account)}>
-              Edit name and type
-            </button>
-            {account.archived ? null : (
-              <button type="button" onClick={() => onAddPocket(account.id)}>
-                Add pocket
-              </button>
-            )}
-            {account.archived ? null : (
-              <button type="button" onClick={() => onEditBalance(main, mainCents)}>
-                Edit Main balance
-              </button>
-            )}
-            {account.archived ? (
-              <button type="button" onClick={() => void restore()}>
-                Restore account
-              </button>
-            ) : (
-              <button type="button" onClick={() => void archive()}>
-                Archive account
-              </button>
-            )}
             <button type="button" className="is-danger" onClick={() => void remove()}>
               Delete account
             </button>
@@ -232,12 +204,20 @@ export function AccountDetail({
       </header>
 
       <section className="mm-account-hero">
-        <p className="mm-balance">{formatEUR(total)}</p>
+        <button
+          type="button"
+          className="mm-balance-btn"
+          onClick={tapBalance}
+          title="Double tap to edit balance"
+          aria-label="Account balance. Double tap to edit."
+        >
+          <span className="mm-balance">{formatEUR(total)}</span>
+        </button>
         <p className="mm-caption">Main plus every pocket</p>
       </section>
 
       {account.archived ? (
-        <p className="mm-caption">This account is archived. Restore it from the menu to move money again.</p>
+        <p className="mm-caption">This account is archived. You can still delete it.</p>
       ) : (
         <div className="mm-actions">
           <button type="button" className="mm-action" onClick={() => onAdd(main)}>
@@ -372,7 +352,7 @@ export function PocketDetail({
 
   const location: Location = { accountId, pocketId };
   const cents = balances(snap).pocket[pocketId] ?? 0;
-  const recent = pocketTransactions(snap, pocketId).slice(0, 12);
+  const recent = pocketTransactions(snap, pocketId).slice(0, 3);
 
   async function archive() {
     if (!window.confirm(`Archive ${pocket!.name}? It must have a zero balance.`)) return;

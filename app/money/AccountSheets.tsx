@@ -6,7 +6,7 @@ import { correctBalance, type Location } from "@/money/banking";
 import { parseEuroToCents } from "@/money/money";
 import { ACCOUNT_KINDS, type Account, type AccountKind, type Pocket } from "@/money/types";
 import type { MoneyApi } from "./MoneyApp";
-import { ErrorLine, locationName, Sheet, useSaving } from "./ui";
+import { AmountPad, ErrorLine, locationName, Sheet, useSaving } from "./ui";
 
 const ICONS = ["🍎", "🚌", "💳", "🎬", "🛡", "🚗", "🎁", "✈", "🏋", "💰", "🏠", "📱"];
 const COLORS = ["#ffd166", "#4dd4ff", "#63e6be", "#ff8ad8", "#a78bfa", "#ff9f6e"];
@@ -81,10 +81,10 @@ export function AccountEditor({
           </select>
         </label>
         {!account ? (
-          <label className="mm-field">
+          <div className="mm-field">
             <span>Current balance (optional)</span>
-            <input className="mm-input" inputMode="decimal" value={opening} onChange={(event) => setOpening(event.target.value)} placeholder="0.00" />
-          </label>
+            <AmountPad value={opening} onChange={setOpening} label="Opening balance" />
+          </div>
         ) : (
           <p className="mm-caption">To change the balance, use Edit balance inside the account. It is recorded as an auditable correction.</p>
         )}
@@ -223,10 +223,10 @@ export function BalanceEditor({
     >
       <div className="mm-form">
         <p className="mm-caption">This creates a visible balance correction in the history. It is never counted as income or spending.</p>
-        <label className="mm-field">
+        <div className="mm-field">
           <span>New balance</span>
-          <input className="mm-input mm-input-lg" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
-        </label>
+          <AmountPad value={value} onChange={setValue} label="New balance" />
+        </div>
         <ErrorLine message={error} />
       </div>
     </Sheet>

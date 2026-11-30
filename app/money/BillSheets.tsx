@@ -13,7 +13,7 @@ import {
 import { formatDateIE, formatEUR, parseEuroToCents, todayISO } from "@/money/money";
 import type { Recurring } from "@/money/types";
 import type { MoneyApi } from "./MoneyApp";
-import { ErrorLine, LocationPicker, Sheet, useSaving } from "./ui";
+import { AmountPad, ErrorLine, LocationPicker, Sheet, useSaving } from "./ui";
 
 const INTERVALS: { id: Recurring["interval"]; label: string }[] = [
   { id: "once", label: "One time" },
@@ -99,22 +99,20 @@ export function BillEditor({
           <span>Name</span>
           <input className="mm-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} placeholder={kind === "bill" ? "ChatGPT, rent, phone…" : "Salary, allowance, refund…"} autoFocus />
         </label>
-        <div className="mm-grid2">
-          <label className="mm-field">
-            <span>Amount</span>
-            <input className="mm-input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" />
-          </label>
-          <label className="mm-field">
-            <span>Repeats</span>
-            <select className="mm-input" value={interval} onChange={(event) => setInterval(event.target.value as Recurring["interval"])}>
-              {INTERVALS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mm-field">
+          <span>Amount</span>
+          <AmountPad value={amount} onChange={setAmount} label="Bill amount" />
         </div>
+        <label className="mm-field">
+          <span>Repeats</span>
+          <select className="mm-input" value={interval} onChange={(event) => setInterval(event.target.value as Recurring["interval"])}>
+            {INTERVALS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {interval === "custom" ? (
           <label className="mm-field">
             <span>Every how many days?</span>
@@ -204,10 +202,10 @@ export function PayBillSheet({
             Remaining <strong>{formatEUR(remaining)}</strong>
           </span>
         </div>
-        <label className="mm-field">
+        <div className="mm-field">
           <span>Amount to pay now</span>
-          <input className="mm-input mm-input-lg" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </label>
+          <AmountPad value={amount} onChange={setAmount} max={remaining} label="Amount to pay" />
+        </div>
         <div className="mm-quick">
           {[remaining, Math.round(remaining / 2)].filter((value, index, list) => value > 0 && list.indexOf(value) === index).map((value) => (
             <button key={value} type="button" className="mm-chip" onClick={() => setAmount((value / 100).toFixed(2))}>
@@ -252,12 +250,14 @@ export function ReceiveSheet({
   const [rows, setRows] = useState<{ id: string; destination: Location | null; value: string }[]>(() => [
     { id: "r1", destination: defaultDest, value: rec ? (rec.amountCents / 100).toFixed(2) : "" },
   ]);
+  const [activeRowId, setActiveRowId] = useState("r1");
   const { busy, error, setError, run } = useSaving();
 
   if (!rec) return null;
   const total = rec.amountCents;
   const allocated = rows.reduce((sum, row) => sum + (parseEuroToCents(row.value) ?? 0), 0);
   const remaining = total - allocated;
+  const activeRow = rows.find((row) => row.id === activeRowId) ?? rows[0];
 
   const submit = async () => {
     if (remaining !== 0) return setError("The split must add up to the full amount.");
@@ -305,22 +305,33 @@ export function ReceiveSheet({
               value={row.destination}
               onChange={(destination) => setRows((list) => list.map((item) => (item.id === row.id ? { ...item, destination } : item)))}
             />
-            <label className="mm-field mm-split-amount">
+            <div className="mm-field mm-split-amount">
               <span>Amount</span>
-              <input
-                className="mm-input"
-                inputMode="decimal"
-                value={row.value}
-                onChange={(event) => setRows((list) => list.map((item) => (item.id === row.id ? { ...item, value: event.target.value } : item)))}
-              />
-            </label>
+              <button
+                type="button"
+                className={`mm-input mm-amount-tap${activeRowId === row.id ? " is-active" : ""}`}
+                onClick={() => setActiveRowId(row.id)}
+              >
+                {formatEUR(parseEuroToCents(row.value) ?? 0)}
+              </button>
+            </div>
           </div>
         ))}
+        <AmountPad
+          hideDisplay
+          value={activeRow?.value ?? ""}
+          onChange={(value) => setRows((list) => list.map((item) => (item.id === activeRow?.id ? { ...item, value } : item)))}
+          label="Split amount"
+        />
         <div className="mm-split-controls">
           <button
             type="button"
             className="mm-link"
-            onClick={() => setRows((list) => [...list, { id: `r${Date.now()}`, destination: defaultDest, value: "0" }])}
+            onClick={() => {
+              const id = `r${Date.now()}`;
+              setRows((list) => [...list, { id, destination: defaultDest, value: "0" }]);
+              setActiveRowId(id);
+            }}
           >
             + Split into another place
           </button>

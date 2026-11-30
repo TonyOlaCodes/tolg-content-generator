@@ -11,7 +11,7 @@ import {
 import { formatDateIE, formatEUR, parseEuroToCents, todayISO } from "@/money/money";
 import type { Loan } from "@/money/types";
 import type { MoneyApi } from "./MoneyApp";
-import { ErrorLine, LocationPicker, Sheet, TransactionRow, useSaving } from "./ui";
+import { AmountPad, ErrorLine, LocationPicker, Sheet, TransactionRow, useSaving } from "./ui";
 
 export function LoansSheet({
   api,
@@ -159,10 +159,10 @@ export function LoanEditor({
           <span>Person</span>
           <input className="mm-input" value={person} onChange={(event) => setPerson(event.target.value)} maxLength={60} placeholder="Name" autoFocus />
         </label>
-        <label className="mm-field">
+        <div className="mm-field">
           <span>Amount</span>
-          <input className="mm-input mm-input-lg" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" />
-        </label>
+          <AmountPad value={amount} onChange={setAmount} label="Amount" />
+        </div>
         <LocationPicker
           snap={snap}
           label={lent ? "Paid from" : "Money went into"}
@@ -288,10 +288,10 @@ export function LoanDetailSheet({
 
         {repaying && outstanding > 0 ? (
           <div className="mm-inline-panel">
-            <label className="mm-field">
+            <div className="mm-field">
               <span>Amount repaid</span>
-              <input className="mm-input mm-input-lg" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" autoFocus />
-            </label>
+              <AmountPad value={amount} onChange={setAmount} max={outstanding} label="Amount repaid" />
+            </div>
             <LocationPicker
               snap={snap}
               label={lent ? "Received into" : "Paid from"}

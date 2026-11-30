@@ -9,7 +9,6 @@ import type { Location } from "@/money/banking";
 import HomePage from "./HomePage";
 import AccountsPage, { AccountDetail, PocketDetail, type HistoryFilter } from "./AccountsPage";
 import BillsPage from "./BillsPage";
-import SettingsPage from "./pages/SettingsPage";
 import { MoneySheet, type MovementMode } from "./MoneySheet";
 import { AccountEditor, BalanceEditor, PocketEditor } from "./AccountSheets";
 import { BillEditor, PayBillSheet, ReceiveSheet } from "./BillSheets";
@@ -24,7 +23,7 @@ export type MoneyApi = {
   reload: () => Promise<void>;
 };
 
-type Tab = "home" | "accounts" | "bills" | "settings";
+type Tab = "home" | "accounts" | "bills";
 
 type SheetState =
   | { type: MovementMode; from?: Location | null; to?: Location | null }
@@ -152,23 +151,14 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
     );
   }
 
-  const headerTitle = tab === "settings" ? "Settings" : "Money";
-
   return (
     <div className="mm-app">
       <header className="mm-top">
         <button type="button" className="mm-top-btn" onClick={onBack}>
           ← Apps
         </button>
-        <strong>{headerTitle}</strong>
-        <button
-          type="button"
-          className="mm-top-icon"
-          onClick={() => (tab === "settings" ? go("home") : setTab("settings"))}
-          aria-label={tab === "settings" ? "Close settings" : "Settings and backup"}
-        >
-          {tab === "settings" ? "×" : "⚙"}
-        </button>
+        <strong>Money</strong>
+        <span />
       </header>
 
       {notice ? (
@@ -220,7 +210,6 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
               onBack={() => setAccountId(null)}
               onOpenPocket={openPocket}
               onAddPocket={(id) => setSheet({ type: "pocket", accountId: id })}
-              onEditAccount={(account) => setSheet({ type: "account", account })}
               onEditBalance={(location, cents) => setSheet({ type: "balance", location, currentCents: cents })}
               onAdd={(destination) => setSheet({ type: "add", to: destination })}
               onSend={(source) => setSheet({ type: "send", from: source })}
@@ -245,10 +234,9 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
             onEditIncoming={(item) => setSheet({ type: "bill", kind: "income", existing: item })}
             onReceive={(recurringId) => setSheet({ type: "receive", recurringId })}
             onOpenLoans={() => setSheet({ type: "loans" })}
+            onOpenLoan={(loanId) => setSheet({ type: "loanDetail", loanId })}
           />
         ) : null}
-
-        {tab === "settings" ? <SettingsPage api={api} notify={notify} onClose={() => go("home")} /> : null}
       </main>
 
       <nav className="mm-nav" aria-label="Money sections">

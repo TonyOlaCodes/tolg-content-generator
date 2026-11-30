@@ -180,11 +180,15 @@ export function LocationPicker({
 export function AmountPad({
   value,
   onChange,
-  max,
+  max = 1_000_000,
+  hideDisplay = false,
+  label = "Amount",
 }: {
   value: string;
   onChange: (value: string) => void;
   max?: number;
+  hideDisplay?: boolean;
+  label?: string;
 }) {
   function type(key: string) {
     if (key === "back") {
@@ -206,19 +210,19 @@ export function AmountPad({
 
   return (
     <div className="mm-pad-wrap">
-      <label className="mm-amount">
-        <span aria-hidden>€</span>
-        <input
-          inputMode="decimal"
-          value={value}
-          onChange={(event) => {
-            const raw = event.target.value.replace(/[^0-9.]/g, "");
-            if (/^\d{0,7}(\.\d{0,2})?$/.test(raw)) onChange(raw);
-          }}
-          placeholder="0.00"
-          aria-label="Amount in euros"
-        />
-      </label>
+      {hideDisplay ? null : (
+        <>
+          <div className="mm-amount" role="status" aria-label={`${label}: €${value || "0"}`}>
+            <span aria-hidden>€</span>
+            <span className={`mm-amount-value${value ? "" : " is-empty"}`}>{value || "0.00"}</span>
+          </div>
+          {value ? (
+            <button type="button" className="mm-amount-clear" onClick={() => onChange("")}>
+              Clear
+            </button>
+          ) : null}
+        </>
+      )}
       <div className="mm-pad" role="group" aria-label="Number keypad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((key) => (
           <button

@@ -5,7 +5,7 @@ import { defaultCtx, saveIncomeSplit, saveSplitTemplate } from "@/money/actions"
 import type { Location } from "@/money/banking";
 import { formatEUR, parseEuroToCents, todayISO } from "@/money/money";
 import type { MoneyApi } from "./MoneyApp";
-import { ErrorLine, LocationPicker, Sheet, useSaving } from "./ui";
+import { AmountPad, ErrorLine, LocationPicker, Sheet, useSaving } from "./ui";
 
 type Row = { id: string; destination: Location | null; value: string };
 /** One arrival split across accounts and pockets. The income is counted once, then moved internally. */
@@ -26,12 +26,14 @@ export function IncomeSplitSheet({
   const [rows, setRows] = useState<Row[]>([
     { id: "r1", destination: first ? { accountId: first.id, pocketId: null } : null, value: "" },
   ]);
+  const [activeRowId, setActiveRowId] = useState("r1");
   const [templateSaved, setTemplateSaved] = useState(false);
   const { busy, error, setError, run } = useSaving();
 
   const total = parseEuroToCents(amount) ?? 0;
   const allocated = rows.reduce((sum, row) => sum + (parseEuroToCents(row.value) ?? 0), 0);
   const remaining = total - allocated;
+  const activeRow = rows.find((row) => row.id === activeRowId) ?? rows[0];
 
   async function saveTemplate() {
     const lines = rows
@@ -100,10 +102,10 @@ export function IncomeSplitSheet({
       }
     >
       <div className="mm-form">
-        <label className="mm-field">
+        <div className="mm-field">
           <span>Amount received</span>
-          <input className="mm-input mm-input-lg" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" autoFocus />
-        </label>
+          <AmountPad value={amount} onChange={setAmount} label="Amount received" />
+        </div>
         <div className="mm-grid2">
           <label className="mm-field">
             <span>Description</span>
@@ -123,23 +125,35 @@ export function IncomeSplitSheet({
               value={row.destination}
               onChange={(destination) => setRows((list) => list.map((item) => (item.id === row.id ? { ...item, destination } : item)))}
             />
-            <label className="mm-field mm-split-amount">
+            <div className="mm-field mm-split-amount">
               <span>Amount</span>
-              <input
-                className="mm-input"
-                inputMode="decimal"
-                value={row.value}
-                onChange={(event) => setRows((list) => list.map((item) => (item.id === row.id ? { ...item, value: event.target.value } : item)))}
-              />
-            </label>
+              <button
+                type="button"
+                className={`mm-input mm-amount-tap${activeRowId === row.id ? " is-active" : ""}`}
+                onClick={() => setActiveRowId(row.id)}
+              >
+                {formatEUR(parseEuroToCents(row.value) ?? 0)}
+              </button>
+            </div>
           </div>
         ))}
+
+        <AmountPad
+          hideDisplay
+          value={activeRow?.value ?? ""}
+          onChange={(value) => setRows((list) => list.map((item) => (item.id === activeRow?.id ? { ...item, value } : item)))}
+          label="Split amount"
+        />
 
         <div className="mm-split-controls">
           <button
             type="button"
             className="mm-link"
-            onClick={() => setRows((list) => [...list, { id: `r${Date.now()}`, destination: first ? { accountId: first.id, pocketId: null } : null, value: "0" }])}
+            onClick={() => {
+              const id = `r${Date.now()}`;
+              setRows((list) => [...list, { id, destination: first ? { accountId: first.id, pocketId: null } : null, value: "0" }]);
+              setActiveRowId(id);
+            }}
           >
             + Split into another place
           </button>

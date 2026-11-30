@@ -60,7 +60,7 @@ export default function HomePage({
   const recent = snap.transactions
     .filter((tx) => tx.status === "confirmed" && !tx.reverses && !tx.reversedBy)
     .sort((a, c) => (a.date === c.date ? (a.createdAt < c.createdAt ? 1 : -1) : a.date < c.date ? 1 : -1))
-    .slice(0, 5);
+    .slice(0, 3);
 
   if (accounts.length === 0) {
     return (

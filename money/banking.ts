@@ -1,4 +1,4 @@
-import { saveTransaction, type Ctx, type Result, type TxInput } from "./actions";
+import { MAX_ACCOUNT_CENTS, saveTransaction, type Ctx, type Result, type TxInput } from "./actions";
 import { buildTimeline } from "./engine";
 import { currentMonth, nextOccurrence, parseISO, todayISO, type IntervalSpec } from "./money";
 import type { Loan, Recurring, Snapshot, Transaction } from "./types";
@@ -413,6 +413,7 @@ export function correctBalance(
 ): Result {
   if (!isActiveLocation(snap, location)) return { ok: false, error: "Choose an active account or pocket." };
   if (!Number.isInteger(targetCents)) return { ok: false, error: "Enter a valid balance." };
+  if (targetCents > MAX_ACCOUNT_CENTS) return { ok: false, error: "Enter a smaller balance." };
   const current = locationCents(snap, location);
   const diff = targetCents - current;
   if (diff === 0) return { ok: false, error: "The balance already matches." };

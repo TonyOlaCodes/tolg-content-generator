@@ -70,6 +70,7 @@
 .mm-total-breakdown strong { color: var(--text); font-weight: 600; }
 .mm-account-hero { display: grid; gap: 2px; padding: 8px 0 0; }
 .mm-balance-sm { font-size: 1.15rem; }
+.mm-balance-btn { border: 0; background: none; color: inherit; text-align: left; padding: 0; cursor: pointer; touch-action: manipulation; }
 
 /* summary */
 .mm-summary { display: grid; gap: 0; border-top: 1px solid var(--mm-line); border-bottom: 1px solid var(--mm-line); }
@@ -495,7 +496,11 @@
 }
 .mm-amount { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 6px 0 0; }
 .mm-amount span { font-size: 1.5rem; color: var(--muted); font-weight: 600; }
-.mm-amount input { width: min(250px, 78vw); border: 0; background: none; color: var(--text); text-align: center; font-size: 2.6rem; font-weight: 680; letter-spacing: -0.05em; outline: none; padding: 0; }
+.mm-amount-value { font-size: 2.6rem; font-weight: 680; letter-spacing: -0.05em; line-height: 1.1; color: var(--text); }
+.mm-amount-value.is-empty { color: color-mix(in srgb, var(--muted) 65%, transparent); }
+.mm-amount-clear { justify-self: end; border: 0; background: none; color: var(--muted); font-size: 0.75rem; padding: 2px 3px; cursor: pointer; }
+.mm-amount-tap { text-align: right; cursor: pointer; font-weight: 600; }
+.mm-amount-tap.is-active { border-color: var(--accent); }
 .mm-pad-wrap { display: grid; gap: 6px; }
 .mm-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .mm-pad-key { min-height: 42px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font-size: 1.05rem; font-weight: 550; cursor: pointer; }
@@ -602,6 +607,6 @@ body:has(.mm-backdrop) { overflow: hidden; }
 }
 
 /* Bills grouped by the month they fall due, so crossing into next month is visible. */
-.mm-month-head { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mm-month-head { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 2px; padding-bottom: 5px; border-bottom: 1px solid var(--mm-line); font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .mm-month-head:first-child { margin-top: 2px; }
-.mm-month-head::after { content: ""; flex: 1; height: 1px; background: var(--mm-line); }
+.mm-month-total { margin-left: auto; color: var(--text); font-size: 0.8rem; font-weight: 620; letter-spacing: 0; text-transform: none; }

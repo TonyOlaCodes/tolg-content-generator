@@ -29,6 +29,7 @@ export default function BillsPage({
   onEditIncoming,
   onReceive,
   onOpenLoans,
+  onOpenLoan,
 }: {
   api: MoneyApi;
   notify: (message: string) => void;
@@ -39,11 +40,16 @@ export default function BillsPage({
   onEditIncoming: (item: Recurring) => void;
   onReceive: (id: string) => void;
   onOpenLoans: () => void;
+  onOpenLoan: (loanId: string) => void;
 }) {
   const { snap, commit } = api;
   const [busy, setBusy] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const bills = upcomingBills(snap).slice().sort((a, b) => (a.nextDue < b.nextDue ? -1 : a.nextDue > b.nextDue ? 1 : 0));
+  const monthStart = `${currentMonth()}-01`;
+  const bills = upcomingBills(snap)
+    .filter((bill) => bill.nextDue >= monthStart)
+    .slice()
+    .sort((a, b) => (a.nextDue < b.nextDue ? -1 : a.nextDue > b.nextDue ? 1 : 0));
   const allBills = snap.recurring
     .filter((r) => r.kind === "bill" && r.status !== "cancelled")
     .sort((a, b) => (a.nextDue < b.nextDue ? -1 : a.nextDue > b.nextDue ? 1 : 0));
@@ -66,9 +72,12 @@ export default function BillsPage({
     .filter((tx) => tx.status === "confirmed" && tx.kind === "expense" && !!tx.recurringId && tx.date.startsWith(month))
     .reduce((sum, tx) => sum + (tx.reverses ? -tx.amountCents : tx.amountCents), 0);
   const scheduledCents = leftCents + paidCents;
-  const progress = scheduledCents > 0 ? Math.min(100, Math.round((paidCents / scheduledCents) * 100)) : 0;
   const lent = snap.loans.filter((loan) => loan.direction === "lent").reduce((sum, loan) => sum + loanOutstandingCents(snap, loan), 0);
   const borrowed = snap.loans.filter((loan) => loan.direction === "borrowed").reduce((sum, loan) => sum + loanOutstandingCents(snap, loan), 0);
+  const openLoans = snap.loans
+    .map((loan) => ({ loan, outstanding: loanOutstandingCents(snap, loan) }))
+    .filter((item) => item.outstanding > 0)
+    .sort((a, b) => (a.loan.dueDate ?? a.loan.date).localeCompare(b.loan.dueDate ?? b.loan.date));
 
   async function act(id: string, run: () => ReturnType<typeof setRecurringStatus>, ok: string) {
     if (busy) return;
@@ -96,14 +105,10 @@ export default function BillsPage({
       </header>
 
       <section className="mm-bills-hero">
-        <p className="mm-kicker">Left to pay this month</p>
-        <p className="mm-balance">{formatEUR(leftCents)}</p>
-        <div className="mm-progress" role="img" aria-label={`${progress}% of this month's bills paid`}>
-          <span style={{ width: `${progress}%` }} />
-        </div>
+        <p className="mm-kicker">Bills due this month</p>
+        <p className="mm-balance">{formatEUR(scheduledCents)}</p>
         <p className="mm-caption">
-          {formatEUR(paidCents)} paid of {formatEUR(scheduledCents)}
-          {dueThisMonth.length > 0 ? ` · ${dueThisMonth.length} ${dueThisMonth.length === 1 ? "bill" : "bills"}` : " · Nothing due"}
+          {formatEUR(leftCents)} left · {formatEUR(paidCents)} paid
         </p>
       </section>
 
@@ -147,7 +152,12 @@ export default function BillsPage({
         ) : (
           billMonths.map((group) => (
             <div key={group.month}>
-              <p className="mm-month-head">{formatMonthIE(group.month)}</p>
+              <p className="mm-month-head">
+                <span>{formatMonthIE(group.month)}</span>
+                <span className="mm-month-total">
+                  {formatEUR(group.items.reduce((sum, bill) => sum + bill.amountCents, 0))}
+                </span>
+              </p>
               <ul className="mm-bill-list">
             {group.items.map((bill) => (
               <BillRow
@@ -268,20 +278,37 @@ export default function BillsPage({
       </section>
 
       <section className="mm-section">
-        <button type="button" className="mm-loan-row" onClick={onOpenLoans}>
-          <span className="mm-account-mark" aria-hidden>
-            ⇆
-          </span>
-          <span className="mm-account-main">
-            <strong>Loans & IOUs</strong>
-            <em>
-              Owed to me {formatEUR(lent)} · I owe {formatEUR(borrowed)}
-            </em>
-          </span>
-          <span className="mm-chevron" aria-hidden>
-            ›
-          </span>
-        </button>
+        <div className="mm-section-head">
+          <h2>IOUs</h2>
+          <button type="button" className="mm-link" onClick={onOpenLoans}>
+            See all
+          </button>
+        </div>
+        <p className="mm-caption">Owed to me {formatEUR(lent)} · I owe {formatEUR(borrowed)}</p>
+        {openLoans.length > 0 ? (
+          <ul className="mm-mini-list">
+            {openLoans.map(({ loan, outstanding }) => (
+              <li key={loan.id}>
+                <button type="button" className="mm-mini-row is-button" onClick={() => onOpenLoan(loan.id)}>
+                  <span className="mm-account-mark" aria-hidden>
+                    {loan.direction === "lent" ? "→" : "←"}
+                  </span>
+                  <span className="mm-mini-main">
+                    <strong>{loan.person}</strong>
+                    <em>
+                      {loan.direction === "lent" ? "Owes me" : "I owe"}
+                      {loan.dueDate ? ` · due ${formatDateIE(loan.dueDate)}` : ""}
+                    </em>
+                  </span>
+                  <span className="mm-mini-amount">{formatEUR(outstanding)}</span>
+                  <span className="mm-chevron" aria-hidden>
+                    ›
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
     </div>
   );

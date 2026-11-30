@@ -16,7 +16,7 @@ import {
 import { formatDateIE, formatEUR, parseEuroToCents, todayISO } from "@/money/money";
 import type { Transaction } from "@/money/types";
 import type { MoneyApi } from "./MoneyApp";
-import { ErrorLine, KIND_LABEL, LocationPicker, Sheet, TransactionRow, cashDelta, useSaving } from "./ui";
+import { AmountPad, ErrorLine, KIND_LABEL, LocationPicker, Sheet, TransactionRow, cashDelta, useSaving } from "./ui";
 import type { HistoryFilter } from "./AccountsPage";
 
 export function TransactionSheet({
@@ -234,16 +234,14 @@ export function TransactionSheet({
           </>
         ) : (
           <>
-            <div className="mm-grid2">
-              <label className="mm-field">
-                <span>Amount</span>
-                <input className="mm-input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-              </label>
-              <label className="mm-field">
-                <span>Date</span>
-                <input className="mm-input" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-              </label>
+            <div className="mm-field">
+              <span>Amount</span>
+              <AmountPad value={amount} onChange={setAmount} label="Amount" />
             </div>
+            <label className="mm-field">
+              <span>Date</span>
+              <input className="mm-input" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            </label>
             <label className="mm-field">
               <span>Description</span>
               <input className="mm-input" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={120} />
@@ -486,10 +484,10 @@ export function RefundSheet({
             Available <strong>{formatEUR(available)}</strong>
           </span>
         </div>
-        <label className="mm-field">
+        <div className="mm-field">
           <span>Refund amount</span>
-          <input className="mm-input mm-input-lg" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </label>
+          <AmountPad value={amount} onChange={setAmount} max={available} label="Refund amount" />
+        </div>
         <div className="mm-quick">
           <button type="button" className="mm-chip" onClick={() => setAmount((available / 100).toFixed(2))}>
             Full {formatEUR(available)}

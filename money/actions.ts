@@ -21,6 +21,38 @@ export const defaultCtx = (): Ctx => ({
 
 const ok = (puts: Change["puts"] = [], deletes: Change["deletes"] = []): Result => ({ ok: true, change: { puts, deletes } });
 const fail = (error: string): Result => ({ ok: false, error });
+export const MAX_ACCOUNT_CENTS = 1_000_000;
+
+/** Cash effect of one confirmed row on an account's total (Main plus every pocket). */
+function accountDelta(tx: Transaction, accountId: string): number {
+  const sign = tx.reverses ? -1 : 1;
+  if (tx.kind === "transfer") {
+    let delta = 0;
+    if (tx.accountId === accountId) delta -= tx.amountCents;
+    if (tx.toAccountId === accountId) delta += tx.amountCents;
+    return delta * sign;
+  }
+  if (tx.accountId !== accountId) return 0;
+  if (["income", "refund", "borrow", "loan_repayment"].includes(tx.kind)) return tx.amountCents * sign;
+  if (["expense", "lend", "debt_repayment"].includes(tx.kind)) return -tx.amountCents * sign;
+  return tx.amountCents * sign;
+}
+
+function accountTotalCents(snap: Snapshot, accountId: string, ignoreId?: string): number {
+  const account = snap.accounts.find((a) => a.id === accountId);
+  if (!account) return 0;
+  return snap.transactions.reduce(
+    (total, tx) => (tx.status === "confirmed" && tx.id !== ignoreId ? total + accountDelta(tx, accountId) : total),
+    account.openingCents,
+  );
+}
+
+function wouldExceedAccountLimit(snap: Snapshot, tx: Transaction, ignoreId?: string): boolean {
+  for (const accountId of new Set([tx.accountId, tx.toAccountId].filter((id): id is string => !!id))) {
+    if (accountTotalCents(snap, accountId, ignoreId) + accountDelta(tx, accountId) > MAX_ACCOUNT_CENTS) return true;
+  }
+  return false;
+}
 const isValidISO = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseISO(s).getTime()) && isoDate(parseISO(s)) === s;
 
 // ---------- Transactions ----------
@@ -115,6 +147,9 @@ export function saveTransaction(snap: Snapshot, input: TxInput, ctx: Ctx): Resul
     createdAt: existing?.createdAt ?? ctx.now,
     updatedAt: ctx.now,
   };
+  if (input.status === "confirmed" && wouldExceedAccountLimit(snap, tx, existing?.id)) {
+    return fail("That amount is too large for this account.");
+  }
   return ok([{ store: "transactions", value: tx }]);
 }
 
@@ -187,6 +222,7 @@ export function confirmPlannedTransaction(snap: Snapshot, id: string, ctx: Ctx):
   const tx = snap.transactions.find((t) => t.id === id);
   if (!tx) return fail("That transaction no longer exists.");
   if (tx.status === "confirmed") return fail("Already confirmed.");
+  if (wouldExceedAccountLimit(snap, tx, tx.id)) return fail("That amount is too large for this account.");
   return ok([{ store: "transactions", value: { ...tx, status: "confirmed", updatedAt: ctx.now } }]);
 }
 
@@ -206,6 +242,11 @@ export function deleteTransaction(snap: Snapshot, id: string, ctx: Ctx): Result 
       const history = rec.history.filter((h) => h.txId !== id);
       const nextDue = rec.nextDue > tx.occurrenceDate ? tx.occurrenceDate : rec.nextDue;
       puts.push({ store: "recurring", value: { ...rec, history, nextDue, updatedAt: ctx.now } });
+    }
+  }
+  for (const accountId of new Set([tx.accountId, tx.toAccountId].filter((account): account is string => !!account))) {
+    if (accountTotalCents(snap, accountId, id) > MAX_ACCOUNT_CENTS) {
+      return fail("That amount is too large for this account.");
     }
   }
   return ok(puts, [{ store: "transactions", key: id }]);
@@ -230,6 +271,7 @@ export function reverseTransaction(snap: Snapshot, id: string, ctx: Ctx): Result
     createdAt: ctx.now,
     updatedAt: ctx.now,
   };
+  if (wouldExceedAccountLimit(snap, reversal)) return fail("That amount is too large for this account.");
   const puts: Change["puts"] = [
     { store: "transactions", value: reversal },
     { store: "transactions", value: { ...tx, reversedBy: reversal.id, updatedAt: ctx.now } },
@@ -372,6 +414,9 @@ export function confirmRecurring(snap: Snapshot, id: string, ctx: Ctx): Result {
   if (!accountId || !snap.accounts.some((a) => a.id === accountId && !a.archived)) {
     return fail("Choose a payment account for this item first.");
   }
+  if (rec.kind === "income" && accountTotalCents(snap, accountId) + rec.amountCents > MAX_ACCOUNT_CENTS) {
+    return fail("That amount is too large for this account.");
+  }
   const txId = ctx.newId();
   const tx: Transaction = {
     id: txId,
@@ -511,6 +556,7 @@ export function saveAccount(snap: Snapshot, input: AccountInput, ctx: Ctx): Resu
     return fail("An account with that name already exists.");
   }
   if (!Number.isInteger(input.openingCents)) return fail("Enter a valid opening balance.");
+  if (input.openingCents > MAX_ACCOUNT_CENTS) return fail("Enter a smaller opening balance.");
   const existing = input.id ? snap.accounts.find((a) => a.id === input.id) : undefined;
   if (input.id && !existing) return fail("That account no longer exists.");
   const acc: Account = {

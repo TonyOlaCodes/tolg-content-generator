@@ -113,6 +113,20 @@ const pocket = (snap: Snapshot, id: string) => tl(snap).pocketEnd[id] ?? 0;
   assert.equal(correctBalance(base, { accountId: "rev", pocketId: null }, 100_000, ctx).ok, false, "no-op corrections are refused");
 }
 
+// --- accounts stay under their silent ceiling, without a limiting message
+{
+  const near: Snapshot = {
+    ...base,
+    accounts: base.accounts.map((account) => account.id === "rev" ? { ...account, openingCents: 995_000 } : account),
+  };
+  const allowed = saveTransaction(near, { kind: "income", status: "confirmed", date: "2026-11-02", amountCents: 5_000, accountId: "rev", pocketId: null, toAccountId: null, categoryId: null, description: "Top up", notes: "" }, ctx);
+  assert.ok(allowed.ok, "up to the ceiling is allowed");
+  const tooLarge = saveTransaction(near, { kind: "income", status: "confirmed", date: "2026-11-02", amountCents: 5_001, accountId: "rev", pocketId: null, toAccountId: null, categoryId: null, description: "Top up", notes: "" }, ctx);
+  assert.equal(tooLarge.ok, false);
+  if (!tooLarge.ok) assert.ok(!tooLarge.error.includes("10,000") && !tooLarge.error.includes("10 000"));
+  assert.equal(correctBalance(near, { accountId: "rev", pocketId: null }, 1_000_001, ctx).ok, false);
+}
+
 // --- bills: early, partial, multiple instalments, different sources, one deduction each
 {
   const billSnap: Snapshot = {
