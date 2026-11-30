@@ -129,7 +129,7 @@ export function AccountDetail({
   onBack: () => void;
   onOpenPocket: (accountId: string, pocketId: string) => void;
   onAddPocket: (accountId: string) => void;
-  onEditBalance: (location: Location, cents: number) => void;
+  onEditBalance: (location: Location, cents: number, offsetCents?: number) => void;
   onAdd: (destination: Location) => void;
   onSend: (source: Location) => void;
   onMove: (source: Location) => void;
@@ -155,7 +155,7 @@ export function AccountDetail({
     const now = Date.now();
     if (now - lastBalanceTap.current < 350) {
       lastBalanceTap.current = 0;
-      onEditBalance(main, mainCents);
+      onEditBalance(main, total, total - mainCents);
     } else {
       lastBalanceTap.current = now;
     }
@@ -336,7 +336,7 @@ export function PocketDetail({
   pocketId: string;
   onBack: () => void;
   onEditPocket: (accountId: string, pocket: Pocket) => void;
-  onEditBalance: (location: Location, cents: number) => void;
+  onEditBalance: (location: Location, cents: number, offsetCents?: number) => void;
   onAdd: (destination: Location) => void;
   onSend: (source: Location) => void;
   onMove: (source: Location) => void;

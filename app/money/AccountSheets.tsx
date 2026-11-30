@@ -187,12 +187,14 @@ export function BalanceEditor({
   api,
   location,
   currentCents,
+  offsetCents = 0,
   onClose,
   notify,
 }: {
   api: MoneyApi;
   location: Location;
   currentCents: number;
+  offsetCents?: number;
   onClose: () => void;
   notify: (message: string) => void;
 }) {
@@ -203,7 +205,7 @@ export function BalanceEditor({
   const save = async () => {
     const cents = parseEuroToCents(value);
     if (cents === null) return;
-    const ok = await run(() => api.commit(correctBalance(api.snap, location, cents, defaultCtx())));
+    const ok = await run(() => api.commit(correctBalance(api.snap, location, cents - offsetCents, defaultCtx())));
     if (ok) {
       notify("Balance corrected");
       onClose();

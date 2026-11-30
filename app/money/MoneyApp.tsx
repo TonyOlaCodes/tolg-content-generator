@@ -30,7 +30,7 @@ type SheetState =
   | { type: "more" }
   | { type: "account"; account?: Account }
   | { type: "pocket"; accountId: string; pocket?: Pocket }
-  | { type: "balance"; location: Location; currentCents: number }
+  | { type: "balance"; location: Location; currentCents: number; offsetCents?: number }
   | { type: "bill"; kind: "bill" | "income"; existing?: import("@/money/types").Recurring }
   | { type: "pay"; billId: string }
   | { type: "receive"; recurringId: string }
@@ -193,7 +193,7 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
               pocketId={pocketId}
               onBack={() => setPocketId(null)}
               onEditPocket={(nextAccountId, pocket) => setSheet({ type: "pocket", accountId: nextAccountId, pocket })}
-              onEditBalance={(location, cents) => setSheet({ type: "balance", location, currentCents: cents })}
+              onEditBalance={(location, cents, offsetCents) => setSheet({ type: "balance", location, currentCents: cents, offsetCents })}
               onAdd={(destination) => setSheet({ type: "add", to: destination })}
               onSend={(source) => setSheet({ type: "send", from: source })}
               onMove={(source) => setSheet({ type: "move", from: source })}
@@ -210,7 +210,7 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
               onBack={() => setAccountId(null)}
               onOpenPocket={openPocket}
               onAddPocket={(id) => setSheet({ type: "pocket", accountId: id })}
-              onEditBalance={(location, cents) => setSheet({ type: "balance", location, currentCents: cents })}
+              onEditBalance={(location, cents, offsetCents) => setSheet({ type: "balance", location, currentCents: cents, offsetCents })}
               onAdd={(destination) => setSheet({ type: "add", to: destination })}
               onSend={(source) => setSheet({ type: "send", from: source })}
               onMove={(source) => setSheet({ type: "move", from: source })}
@@ -290,6 +290,7 @@ export default function MoneyApp({ onBack }: { onBack: () => void }) {
           api={api}
           location={sheet.location}
           currentCents={sheet.currentCents}
+          offsetCents={sheet.offsetCents}
           onClose={() => setSheet(null)}
           notify={notify}
         />
