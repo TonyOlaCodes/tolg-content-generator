@@ -37,7 +37,7 @@ export function MoneySheet({
 
   const [amount, setAmount] = useState("");
   const [from, setFrom] = useState<Location | null>(first);
-  const [to, setTo] = useState<Location | null>(mode === "add" ? first : second);
+  const [to, setTo] = useState<Location | null>(mode === "add" ? (initialTo ?? first) : second);
   const [recipient, setRecipient] = useState("");
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
@@ -158,8 +158,8 @@ export function MoneySheet({
                 exclude={(location) => !!to && location.accountId === to.accountId && (location.pocketId ?? null) === (to.pocketId ?? null)}
               />
               <div className="mm-panel-figure">
-                <span>Current balance</span>
-                <strong className="mm-balance-sm">{from ? formatEUR(locationCents(snap, from)) : "—"}</strong>
+                <span>New balance</span>
+                <strong className="mm-balance-sm">{from ? formatEUR(locationCents(snap, from) - cents) : "—"}</strong>
                 <em className={cents > 0 ? "is-neg" : ""}>{cents > 0 ? `−${amountText}` : "−€0.00"}</em>
               </div>
             </div>
@@ -178,8 +178,8 @@ export function MoneySheet({
                 exclude={(location) => !!from && location.accountId === from.accountId && (location.pocketId ?? null) === (from.pocketId ?? null)}
               />
               <div className="mm-panel-figure">
-                <span>Current balance</span>
-                <strong className="mm-balance-sm">{to ? formatEUR(locationCents(snap, to)) : "—"}</strong>
+                <span>New balance</span>
+                <strong className="mm-balance-sm">{to ? formatEUR(locationCents(snap, to) + cents) : "—"}</strong>
                 <em className={cents > 0 ? "is-pos" : ""}>{cents > 0 ? `+${amountText}` : "+€0.00"}</em>
               </div>
             </div>
@@ -194,8 +194,8 @@ export function MoneySheet({
               onChange={setTo}
             />
             <div className="mm-panel-figure">
-              <span>Current balance</span>
-              <strong className="mm-balance-sm">{to ? formatEUR(locationCents(snap, to)) : "—"}</strong>
+              <span>New balance</span>
+              <strong className="mm-balance-sm">{to ? formatEUR(locationCents(snap, to) + cents) : "—"}</strong>
               <em className={cents > 0 ? "is-pos" : ""}>{cents > 0 ? `+${amountText}` : "From outside your accounts"}</em>
             </div>
           </div>
@@ -210,30 +210,21 @@ export function MoneySheet({
                 onChange={setFrom}
               />
               <div className="mm-panel-figure">
-                <span>Current balance</span>
-                <strong className="mm-balance-sm">{from ? formatEUR(locationCents(snap, from)) : "—"}</strong>
+                <span>New balance</span>
+                <strong className="mm-balance-sm">
+                  {from ? formatEUR(locationCents(snap, from) - cents) : "—"}
+                </strong>
                 <em className={cents > 0 ? "is-neg" : ""}>{cents > 0 ? `−${amountText}` : "−€0.00"}</em>
               </div>
             </div>
-            <label className="mm-field">
-              <span>To (optional)</span>
-              <input
-                className="mm-input"
-                value={recipient}
-                onChange={(event) => setRecipient(event.target.value)}
-                placeholder="Person, shop or external account"
-                maxLength={80}
-              />
-            </label>
-            {recipients.length > 0 ? (
-              <div className="mm-chips" aria-label="Frequent recipients">
-                {recipients.map((name) => (
-                  <button key={name} type="button" className={`mm-chip${recipient === name ? " is-active" : ""}`} onClick={() => setRecipient(name)}>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            <input
+              className="mm-input"
+              value={recipient}
+              onChange={(event) => setRecipient(event.target.value)}
+              placeholder="Paid to (optional)"
+              aria-label="Paid to (optional)"
+              maxLength={80}
+            />
           </>
         )}
 

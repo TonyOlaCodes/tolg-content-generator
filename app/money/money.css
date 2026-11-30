@@ -472,7 +472,7 @@
 .mm-picker-balance { font-size: 0.78rem; color: var(--muted); }
 
 /* movement sheet */
-.mm-move { display: grid; gap: 10px; }
+.mm-move { display: grid; align-content: start; gap: 10px; }
 .mm-panel { display: grid; gap: 7px; padding: 12px 13px 10px; border-radius: 16px; border: 1px solid var(--mm-line); background: color-mix(in srgb, var(--text) 3%, transparent); }
 .mm-panel-figure { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding-top: 7px; border-top: 1px solid var(--mm-line); }
 .mm-panel-figure span { color: var(--muted); font-size: 0.72rem; }
@@ -501,9 +501,11 @@
 .mm-amount-clear { justify-self: end; border: 0; background: none; color: var(--muted); font-size: 0.75rem; padding: 2px 3px; cursor: pointer; }
 .mm-amount-tap { text-align: right; cursor: pointer; font-weight: 600; }
 .mm-amount-tap.is-active { border-color: var(--accent); }
-.mm-pad-wrap { display: grid; gap: 6px; }
+.mm-pad-wrap { display: grid; flex: none; gap: 6px; }
 .mm-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.mm-pad-key { min-height: 42px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font-size: 1.05rem; font-weight: 550; cursor: pointer; }
+.mm-pad-key { min-height: 40px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font-size: 1.05rem; font-weight: 550; cursor: pointer; }
+.mm-sheet-body { padding-bottom: 24px; }
+.mm-form { align-content: start; }
 .mm-pad-key:active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .mm-details-toggle { justify-self: start; border: 0; background: none; color: var(--accent); font-size: 0.79rem; padding: 3px; cursor: pointer; }
 .mm-details { display: grid; gap: 9px; animation: mm-in 150ms ease-out; }
